@@ -16,6 +16,11 @@ class SsoController extends Controller
         $inUrl = rtrim((string) config('services.in_portal.url', 'https://in.instituthijauindonesia.or.id'), '/');
         $slug = (string) config('services.in_portal.app_slug', 'meet');
 
+        $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+        if (in_array($appHost, ['127.0.0.1', 'localhost'], true)) {
+            return redirect()->away($inUrl . '/sso/authorize?redirect=' . urlencode(url('/sso/callback')));
+        }
+
         return redirect()->away($inUrl . '/sso/launch/' . $slug);
     }
 
