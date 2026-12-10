@@ -92,6 +92,16 @@ class ZoomApiService
             }
         }
 
+        if ($booking->account && filled($booking->account->default_join_url)) {
+            return [
+                'meeting_id' => (string) ($booking->account->default_meeting_id ?: '-'),
+                'join_url' => (string) $booking->account->default_join_url,
+                'start_url' => null,
+                'passcode' => (string) ($booking->account->default_passcode ?: '-'),
+                'synced' => true,
+            ];
+        }
+
         $fallbackId = (string) random_int(81000000000, 89999999999);
 
         return [

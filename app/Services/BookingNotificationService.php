@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\SendBookingInviteBatchJob;
 use App\Models\Booking;
 use App\Models\BookingNotification;
 use App\Models\SystemSetting;
@@ -17,6 +18,53 @@ class BookingNotificationService
 
         $this->deliverEmail($booking, $booking->user->email, 'confirmation', $subject, $body);
         $this->notifyAdmin($booking, 'Booking Baru', "Booking baru oleh {$booking->user->name} ({$booking->agenda}).");
+        $this->dispatchParticipantInvitations($booking);
+    }
+
+    /**
+     * Kirim undangan meeting ke seluruh email peserta (termasuk email umum)
+     * secara bertahap: 2 email per batch dengan jeda acak 5-10 detik antar batch.
+     */
+    public function dispatchParticipantInvitations(Booking $booking): void
+    {
+        $emails = collect($booking->invited_emails ?? [])
+            ->map(fn ($e) => strtolower(trim((string) $e)))
+            ->filter(fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL) !== false && $e !== strtolower((string) $booking->user?->email))
+            ->unique()
+            ->values()
+            ->all();
+
+        if (empty($emails)) {
+            return;
+        }
+
+        $chunks = array_chunk($emails, 2);
+        $cumulativeDelay = 0;
+
+        foreach ($chunks as $index => $batch) {
+            $batchNumber = $index + 1;
+            $batchGap = $batchNumber === 1 ? 0 : random_int(5, 10);
+            $cumulativeDelay += $batchGap;
+
+            $job = SendBookingInviteBatchJob::dispatch($booking->id, $batch, $batchNumber, $batchGap);
+            if ($cumulativeDelay > 0 && config('queue.default') !== 'sync') {
+                $job->delay(now()->addSeconds($cumulativeDelay));
+            }
+        }
+    }
+
+    public function sendParticipantInvitation(Booking $booking, string $email, int $batchNumber = 1, int $delaySeconds = 0): void
+    {
+        $subject = "[IHI Meet] Undangan Meeting Zoom: {$booking->agenda}";
+        $body = $this->formatBookingBody(
+            $booking,
+            "Anda diundang oleh {$booking->user->name} untuk menghadiri meeting Zoom berikut:"
+        );
+
+        $this->deliverEmail($booking, $email, 'invitation', $subject, $body, [
+            'batch_number' => $batchNumber,
+            'delay_seconds' => $delaySeconds,
+        ]);
     }
 
     public function sendReminder(Booking $booking): void
@@ -53,7 +101,7 @@ class BookingNotificationService
         $this->deliverEmail($booking, $adminEmail, 'admin_alert', $subject, $body);
     }
 
-    private function deliverEmail(Booking $booking, string $recipient, string $type, string $subject, string $body): void
+    private function deliverEmail(Booking $booking, string $recipient, string $type, string $subject, string $body, array $extraPayload = []): void
     {
         $status = 'sent';
 
@@ -71,7 +119,7 @@ class BookingNotificationService
             'recipient_email' => $recipient,
             'type' => $type,
             'status' => $status,
-            'payload' => ['subject' => $subject],
+            'payload' => array_merge(['subject' => $subject], $extraPayload),
             'sent_at' => now(),
         ]);
     }

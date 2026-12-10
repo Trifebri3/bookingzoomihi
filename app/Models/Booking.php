@@ -17,6 +17,7 @@ class Booking extends Model
         'duration_minutes',
         'unit_name',
         'notes',
+        'invited_emails',
         'is_breakout_request',
         'status',
         'zoom_meeting_id',
@@ -34,6 +35,7 @@ class Booking extends Model
         return [
             'booking_date' => 'date',
             'duration_minutes' => 'integer',
+            'invited_emails' => 'array',
             'is_breakout_request' => 'boolean',
             'approved_at' => 'datetime',
             'reminder_sent_at' => 'datetime',

@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendBookingInviteBatchJob;
 use App\Models\Booking;
 use App\Models\User;
+use App\Models\ZoomAccount;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class MeetBookingTest extends TestCase
@@ -100,5 +103,61 @@ class MeetBookingTest extends TestCase
 
         $this->actingAs($staff)->post("/bookings/{$booking->id}/cancel")->assertRedirect();
         $this->assertSame('cancelled', $booking->fresh()->status);
+    }
+
+    public function test_super_admin_default_zoom_link_and_two_by_two_batch_invitations(): void
+    {
+        Queue::fake();
+
+        $admin = User::where('email', 'dti@instituthijauindonesia.or.id')->firstOrFail();
+        $staff = User::where('email', 'tri@instituthijauindonesia.or.id')->firstOrFail();
+        $account = ZoomAccount::firstOrFail();
+
+        $this->actingAs($admin)->put("/admin/accounts/{$account->id}", [
+            'name' => $account->name,
+            'default_meeting_id' => '9988776655',
+            'default_join_url' => 'https://zoom.us/j/9988776655',
+            'default_passcode' => 'IHI2026',
+            'is_active' => 1,
+        ])->assertRedirect();
+
+        $date = now()->addDays(4)->toDateString();
+
+        $this->actingAs($staff)->post('/bookings', [
+            'agenda' => 'Webinar Terbuka Publik',
+            'booking_date' => $date,
+            'start_time' => '10:00',
+            'duration_minutes' => 60,
+            'invited_emails_raw' => "tamu1@gmail.com, tamu2@yahoo.com\ntamu3@gmail.com; tamu4@outlook.com, tamu5@gmail.com",
+        ])->assertRedirect('/');
+
+        $booking = Booking::where('agenda', 'Webinar Terbuka Publik')->firstOrFail();
+        $this->assertSame('9988776655', $booking->zoom_meeting_id);
+        $this->assertSame('https://zoom.us/j/9988776655', $booking->zoom_join_url);
+        $this->assertSame('IHI2026', $booking->zoom_passcode);
+        $this->assertCount(5, $booking->invited_emails);
+
+        // 5 invited emails -> 3 batches (2, 2, 1)
+        Queue::assertPushed(SendBookingInviteBatchJob::class, 3);
+        Queue::assertPushed(SendBookingInviteBatchJob::class, function (SendBookingInviteBatchJob $job) {
+            return $job->batchNumber === 1 && count($job->emails) === 2 && $job->delaySeconds === 0;
+        });
+        Queue::assertPushed(SendBookingInviteBatchJob::class, function (SendBookingInviteBatchJob $job) {
+            return $job->batchNumber === 2 && count($job->emails) === 2 && $job->delaySeconds >= 5 && $job->delaySeconds <= 10;
+        });
+        Queue::assertPushed(SendBookingInviteBatchJob::class, function (SendBookingInviteBatchJob $job) {
+            return $job->batchNumber === 3 && count($job->emails) === 1 && $job->delaySeconds >= 5 && $job->delaySeconds <= 10;
+        });
+
+        // Super admin manual override per booking
+        $this->actingAs($admin)->post("/admin/bookings/{$booking->id}/zoom-details", [
+            'zoom_meeting_id' => '1122334455',
+            'zoom_join_url' => 'https://zoom.us/j/1122334455',
+            'zoom_passcode' => 'MANUAL99',
+        ])->assertRedirect();
+
+        $booking->refresh();
+        $this->assertSame('1122334455', $booking->zoom_meeting_id);
+        $this->assertSame('MANUAL99', $booking->zoom_passcode);
     }
 }

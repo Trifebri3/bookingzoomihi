@@ -25,7 +25,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [AdminMeetController::class, 'index'])->name('index');
         Route::post('/bookings/{booking}/approve', [AdminMeetController::class, 'approve'])->name('bookings.approve');
         Route::post('/bookings/{booking}/reject', [AdminMeetController::class, 'reject'])->name('bookings.reject');
+        Route::post('/bookings/{booking}/zoom-details', [AdminMeetController::class, 'updateBookingZoomDetails'])->name('bookings.zoom-details');
         Route::post('/accounts', [AdminMeetController::class, 'storeAccount'])->name('accounts.store');
+        Route::put('/accounts/{account}', [AdminMeetController::class, 'updateAccount'])->name('accounts.update');
         Route::post('/hosts', [AdminMeetController::class, 'storeHost'])->name('hosts.store');
         Route::put('/users/{user}', [AdminMeetController::class, 'updateUserRole'])->name('users.role');
         Route::post('/settings', [AdminMeetController::class, 'updateSettings'])->name('settings.update');

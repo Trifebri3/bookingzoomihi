@@ -13,6 +13,14 @@ class SsoController extends Controller
 {
     public function redirectToInPortal()
     {
+        if (!config('services.in_portal.sso_enabled', true) && app()->isLocal()) {
+            $user = User::where('role', 'super_admin')->first() ?? User::first();
+            if ($user) {
+                Auth::login($user, true);
+                return redirect()->route('dashboard');
+            }
+        }
+
         $inUrl = rtrim((string) config('services.in_portal.url', 'https://in.instituthijauindonesia.or.id'), '/');
         $slug = (string) config('services.in_portal.app_slug', 'meet');
 

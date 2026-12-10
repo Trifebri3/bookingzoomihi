@@ -88,6 +88,7 @@ class BookingController extends Controller
                     'meeting_id' => $b->zoom_meeting_id,
                     'join_url' => $b->zoom_join_url,
                     'passcode' => $b->zoom_passcode,
+                    'invited_count' => count($b->invited_emails ?? []),
                     'notes' => $b->notes,
                     'is_breakout' => $b->is_breakout_request,
                     'can_cancel' => $b->user_id === Auth::id() || Auth::user()->isAdmin(),
@@ -129,8 +130,16 @@ class BookingController extends Controller
             'start_time' => ['required', 'date_format:H:i'],
             'duration_minutes' => ['required', 'integer', 'min:15', 'max:480'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'invited_emails_raw' => ['nullable', 'string', 'max:5000'],
             'is_breakout_request' => ['nullable', 'boolean'],
         ]);
+
+        $invitedEmails = collect(preg_split('/[\s,;]+/', (string) ($data['invited_emails_raw'] ?? ''), -1, PREG_SPLIT_NO_EMPTY))
+            ->map(fn ($email) => strtolower(trim($email)))
+            ->filter(fn ($email) => filter_var($email, FILTER_VALIDATE_EMAIL) !== false)
+            ->unique()
+            ->values()
+            ->all();
 
         $isBreakout = $request->boolean('is_breakout_request');
         $check = $this->conflictService->checkAvailability(
@@ -155,7 +164,7 @@ class BookingController extends Controller
         $endTime = $this->conflictService->calculateEndTime($data['start_time'], (int) $data['duration_minutes']);
         $user = Auth::user();
 
-        $booking = DB::transaction(function () use ($data, $user, $check, $endTime, $status, $isBreakout) {
+        $booking = DB::transaction(function () use ($data, $user, $check, $endTime, $status, $isBreakout, $invitedEmails) {
             $created = Booking::create([
                 'user_id' => $user->id,
                 'zoom_account_id' => $check['account']?->id,
@@ -167,6 +176,7 @@ class BookingController extends Controller
                 'duration_minutes' => (int) $data['duration_minutes'],
                 'unit_name' => $user->unit_name,
                 'notes' => $data['notes'] ?? null,
+                'invited_emails' => $invitedEmails,
                 'is_breakout_request' => $isBreakout,
                 'status' => $status,
                 'approved_by' => $status === 'confirmed' ? $user->id : null,

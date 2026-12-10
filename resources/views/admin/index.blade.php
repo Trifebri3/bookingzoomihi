@@ -51,7 +51,7 @@
                             <th class="py-2 pr-3">Agenda</th>
                             <th class="py-2 pr-3">Pemohon</th>
                             <th class="py-2 pr-3">Jadwal</th>
-                            <th class="py-2 pr-3">Host / Akun</th>
+                            <th class="py-2 pr-3">Meeting Link &amp; Passcode (Manual / Default)</th>
                             <th class="py-2 pr-3">Status</th>
                             <th class="py-2 text-right">Aksi</th>
                         </tr>
@@ -59,10 +59,24 @@
                     <tbody class="divide-y divide-slate-100">
                         @foreach($bookings as $b)
                             <tr>
-                                <td class="py-2.5 pr-3 font-semibold">{{ $b->agenda }}</td>
+                                <td class="py-2.5 pr-3">
+                                    <div class="font-semibold">{{ $b->agenda }}</div>
+                                    @if(!empty($b->invited_emails))
+                                        <div class="text-[10px] text-slate-500">{{ count($b->invited_emails) }} peserta diundang</div>
+                                    @endif
+                                </td>
                                 <td class="py-2.5 pr-3">{{ $b->user?->name }}</td>
                                 <td class="py-2.5 pr-3">{{ $b->booking_date->format('d M Y') }} · {{ substr($b->start_time, 0, 5) }}-{{ substr($b->end_time, 0, 5) }}</td>
-                                <td class="py-2.5 pr-3">{{ $b->host?->name ?? '-' }}</td>
+                                <td class="py-2.5 pr-3">
+                                    <form action="{{ route('admin.bookings.zoom-details', $b) }}" method="POST" class="flex flex-wrap items-center gap-1.5">
+                                        @csrf
+                                        <input type="text" name="zoom_meeting_id" value="{{ $b->zoom_meeting_id }}" placeholder="Meeting ID" class="rounded-lg border border-slate-200 px-2 py-1 text-[11px] w-24 font-mono">
+                                        <input type="url" name="zoom_join_url" value="{{ $b->zoom_join_url }}" placeholder="https://zoom.us/j/..." required class="rounded-lg border border-slate-200 px-2 py-1 text-[11px] w-44">
+                                        <input type="text" name="zoom_passcode" value="{{ $b->zoom_passcode }}" placeholder="Passcode" class="rounded-lg border border-slate-200 px-2 py-1 text-[11px] w-20 font-mono">
+                                        <label class="inline-flex items-center gap-1 text-[10px] text-slate-600"><input type="checkbox" name="notify_participants" value="1"> Kirim Ulang</label>
+                                        <button type="submit" class="px-2 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-semibold">Simpan</button>
+                                    </form>
+                                </td>
                                 <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold text-white" style="background-color: {{ $b->status_color }}">{{ $b->status_label }}</span></td>
                                 <td class="py-2.5 text-right space-x-1">
                                     @if($b->status === 'pending')
@@ -80,13 +94,29 @@
         <!-- Zoom Accounts, Hosts, & System Settings -->
         <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div class="rounded-3xl bg-white border border-slate-200 p-6 space-y-4">
-                <h2 class="text-base font-bold">Zoom Accounts &amp; PIC/Hosts</h2>
-                <form action="{{ route('admin.accounts.store') }}" method="POST" class="grid grid-cols-2 gap-2 text-xs">
+                <h2 class="text-base font-bold">Zoom Accounts (Default Link &amp; Passcode) &amp; PIC/Hosts</h2>
+                <div class="space-y-2">
+                    @foreach($accounts as $acc)
+                        <form action="{{ route('admin.accounts.update', $acc) }}" method="POST" class="p-3 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                            @csrf
+                            @method('PUT')
+                            <input type="text" name="name" value="{{ $acc->name }}" required class="rounded-lg border border-slate-300 px-2.5 py-1.5 font-semibold">
+                            <input type="text" name="default_meeting_id" value="{{ $acc->default_meeting_id }}" placeholder="Default Meeting ID" class="rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono">
+                            <input type="url" name="default_join_url" value="{{ $acc->default_join_url }}" placeholder="Default Zoom Join URL (https://zoom.us/j/...)" class="rounded-lg border border-slate-300 px-2.5 py-1.5 sm:col-span-2">
+                            <input type="text" name="default_passcode" value="{{ $acc->default_passcode }}" placeholder="Default Passcode" class="rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono">
+                            <button class="rounded-lg bg-slate-900 text-white font-semibold py-1.5">Simpan Link &amp; Passcode Default</button>
+                        </form>
+                    @endforeach
+                </div>
+
+                <form action="{{ route('admin.accounts.store') }}" method="POST" class="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-slate-100">
                     @csrf
-                    <input type="text" name="name" placeholder="Nama Akun Zoom" required class="rounded-xl border border-slate-300 px-3 py-2">
+                    <input type="text" name="name" placeholder="Nama Akun Zoom Baru" required class="rounded-xl border border-slate-300 px-3 py-2">
                     <input type="email" name="account_email" placeholder="zoom2@instituthijauindonesia.or.id" required class="rounded-xl border border-slate-300 px-3 py-2">
-                    <input type="text" name="zoom_user_id" placeholder="Zoom User ID (default: me)" class="rounded-xl border border-slate-300 px-3 py-2">
-                    <button class="rounded-xl bg-emerald-700 text-white font-semibold py-2">+ Tambah Akun Zoom</button>
+                    <input type="url" name="default_join_url" placeholder="Default Join URL (opsional)" class="rounded-xl border border-slate-300 px-3 py-2 col-span-2">
+                    <input type="text" name="default_meeting_id" placeholder="Meeting ID (opsional)" class="rounded-xl border border-slate-300 px-3 py-2">
+                    <input type="text" name="default_passcode" placeholder="Passcode (opsional)" class="rounded-xl border border-slate-300 px-3 py-2">
+                    <button class="col-span-2 rounded-xl bg-emerald-700 text-white font-semibold py-2">+ Tambah Akun Zoom</button>
                 </form>
 
                 <form action="{{ route('admin.hosts.store') }}" method="POST" class="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-slate-100">

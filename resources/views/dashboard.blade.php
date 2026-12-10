@@ -149,9 +149,17 @@
                                 {{ $mb->booking_date->format('d M Y') }} &middot; {{ substr($mb->start_time, 0, 5) }} - {{ substr($mb->end_time, 0, 5) }}
                             </div>
                             @if($mb->zoom_join_url && $mb->status === 'confirmed')
-                                <a href="{{ $mb->zoom_join_url }}" target="_blank" class="inline-flex items-center gap-1 text-emerald-700 font-bold hover:underline">
-                                    Buka Link Zoom (ID: {{ $mb->zoom_meeting_id }}) &rarr;
-                                </a>
+                                <div class="pt-1 space-y-0.5">
+                                    <a href="{{ $mb->zoom_join_url }}" target="_blank" class="inline-flex items-center gap-1 text-emerald-700 font-bold hover:underline">
+                                        Buka Link Zoom (ID: {{ $mb->zoom_meeting_id }}) &rarr;
+                                    </a>
+                                    @if($mb->zoom_passcode)
+                                        <div class="text-[11px] text-slate-600">Passcode: <span class="font-mono font-bold">{{ $mb->zoom_passcode }}</span></div>
+                                    @endif
+                                </div>
+                            @endif
+                            @if(!empty($mb->invited_emails))
+                                <div class="text-[11px] text-slate-500">Undangan: {{ count($mb->invited_emails) }} peserta</div>
                             @endif
                             @if(in_array($mb->status, ['confirmed', 'pending'], true))
                                 <form action="{{ route('bookings.cancel', $mb) }}" method="POST" onsubmit="return confirm('Batalkan booking ini?')" class="pt-1">
@@ -222,6 +230,13 @@
                 <!-- Real-time Availability Status -->
                 <div id="availability-box" class="rounded-2xl border px-3.5 py-2.5 text-xs bg-slate-50 border-slate-200 text-slate-600">
                     Memeriksa ketersediaan jadwal...
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Email Peserta yang Diundang (Opsional &middot; Bisa Email Umum)</label>
+                    <textarea name="invited_emails_raw" rows="2" placeholder="peserta1@gmail.com, mitra@yahoo.com, tim@instituthijauindonesia.or.id"
+                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600">{{ old('invited_emails_raw') }}</textarea>
+                    <p class="text-[10px] text-slate-500 mt-1">Pisahkan dengan koma atau baris baru. Dikirim otomatis 2 email per batch (jeda acak 5&ndash;10 detik).</p>
                 </div>
 
                 <div>

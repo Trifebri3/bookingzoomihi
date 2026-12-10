@@ -15,6 +15,7 @@ return [
     */
 
     'in_portal' => [
+        'sso_enabled' => filter_var(env('SSO_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
         'url' => rtrim((string) env('IN_PORTAL_URL', 'https://in.instituthijauindonesia.or.id'), '/'),
         'api_url' => rtrim((string) env('IN_PORTAL_API_URL', 'https://in.instituthijauindonesia.or.id/api'), '/'),
         'api_key' => (string) env('IN_PORTAL_API_KEY', ''),

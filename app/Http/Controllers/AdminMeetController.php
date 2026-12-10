@@ -97,6 +97,9 @@ class AdminMeetController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'account_email' => ['required', 'email', 'unique:zoom_accounts,account_email'],
             'zoom_user_id' => ['nullable', 'string', 'max:120'],
+            'default_meeting_id' => ['nullable', 'string', 'max:80'],
+            'default_join_url' => ['nullable', 'url', 'max:500'],
+            'default_passcode' => ['nullable', 'string', 'max:60'],
             'max_concurrent' => ['nullable', 'integer', 'min:1', 'max:10'],
         ]);
 
@@ -106,7 +109,47 @@ class AdminMeetController extends Controller
 
         ZoomAccount::create($data);
 
-        return back()->with('success', 'Akun Zoom berhasil ditambahkan.');
+        return back()->with('success', 'Akun Zoom & link default berhasil ditambahkan.');
+    }
+
+    public function updateAccount(Request $request, ZoomAccount $account)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'default_meeting_id' => ['nullable', 'string', 'max:80'],
+            'default_join_url' => ['nullable', 'url', 'max:500'],
+            'default_passcode' => ['nullable', 'string', 'max:60'],
+            'max_concurrent' => ['nullable', 'integer', 'min:1', 'max:10'],
+        ]);
+
+        $data['is_active'] = $request->boolean('is_active', true);
+        $account->update($data);
+
+        return back()->with('success', "Link & Passcode default untuk {$account->name} disimpan.");
+    }
+
+    public function updateBookingZoomDetails(Request $request, Booking $booking)
+    {
+        $data = $request->validate([
+            'zoom_meeting_id' => ['nullable', 'string', 'max:80'],
+            'zoom_join_url' => ['required', 'url', 'max:500'],
+            'zoom_passcode' => ['nullable', 'string', 'max:60'],
+        ]);
+
+        $booking->update($data);
+
+        BookingLog::create([
+            'booking_id' => $booking->id,
+            'user_id' => Auth::id(),
+            'action' => 'zoom_updated',
+            'description' => 'Meeting Link & Passcode diperbarui oleh ' . Auth::user()->name,
+        ]);
+
+        if ($request->boolean('notify_participants')) {
+            $this->notificationService->sendConfirmation($booking->fresh(['user', 'host', 'account']));
+        }
+
+        return back()->with('success', "Meeting Link & Passcode untuk \"{$booking->agenda}\" diperbarui.");
     }
 
     public function storeHost(Request $request)
