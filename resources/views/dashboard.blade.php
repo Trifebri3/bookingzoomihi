@@ -9,33 +9,38 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
-        .fc .fc-button-primary { background-color: #064e3b; border-color: #064e3b; font-size: 0.75rem; font-weight: 600; border-radius: 0.65rem; }
+        .fc .fc-button-primary { background-color: #064e3b; border-color: #064e3b; font-size: 0.72rem; font-weight: 600; border-radius: 0.65rem; padding: 0.35rem 0.6rem; }
         .fc .fc-button-primary:hover, .fc .fc-button-primary.fc-button-active { background-color: #047857; border-color: #047857; }
-        .fc .fc-toolbar-title { font-size: 1.05rem; font-weight: 800; color: #064e3b; }
+        .fc .fc-toolbar { flex-wrap: wrap; gap: 0.5rem; }
+        .fc .fc-toolbar-title { font-size: 0.98rem; font-weight: 800; color: #064e3b; }
+        @media (max-width: 640px) {
+            .fc .fc-toolbar-title { font-size: 0.9rem; }
+            .fc .fc-button { padding: 0.3rem 0.5rem; font-size: 0.7rem; }
+        }
     </style>
 </head>
-<body class="min-h-screen bg-[#f2f7f4] text-slate-900">
-    <!-- Minimalist Top Navigation -->
+<body class="min-h-screen bg-[#f2f7f4] text-slate-900 pb-20 lg:pb-8">
+    <!-- Sticky Header -->
     <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-emerald-900/10">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-emerald-900 text-white flex items-center justify-center font-extrabold text-sm">ZM</div>
-                <div>
-                    <div class="font-extrabold text-sm text-emerald-950 leading-tight">IHI Meet</div>
-                    <div class="text-[11px] text-emerald-700">One Login. One Booking. Done.</div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-900 text-white flex items-center justify-center font-extrabold text-xs sm:text-sm shrink-0">ZM</div>
+                <div class="min-w-0">
+                    <div class="font-extrabold text-sm text-emerald-950 leading-tight truncate">IHI Meet</div>
+                    <div class="hidden sm:block text-[11px] text-emerald-700">One Login. One Booking. Done.</div>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 sm:gap-3">
+            <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                 <button type="button" onclick="openBookingModal()"
-                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold shadow-xs transition">
+                    class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold shadow-xs transition">
                     <span>+ Booking Zoom</span>
                 </button>
-                <a href="{{ route('reports.index') }}" class="hidden sm:inline-flex px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">
-                    Laporan PDF
+                <a href="{{ route('reports.index') }}" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-white text-[11px] sm:text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                    Laporan
                 </a>
                 @if($user->isAdmin())
-                    <a href="{{ route('admin.index') }}" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
+                    <a href="{{ route('admin.index') }}" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-slate-900 text-white text-[11px] sm:text-xs font-semibold hover:bg-slate-800">
                         Admin
                     </a>
                 @endif
@@ -44,7 +49,7 @@
                 </a>
                 <form action="{{ route('logout') }}" method="POST">
                     @csrf
-                    <button type="submit" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-red-50 hover:text-red-700">
+                    <button type="submit" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 text-[11px] sm:text-xs font-semibold text-slate-600 hover:bg-red-50 hover:text-red-700">
                         Keluar
                     </button>
                 </form>
@@ -52,7 +57,7 @@
         </div>
     </header>
 
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
         @if(session('success'))
             <div class="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-semibold text-emerald-900">
                 {{ session('success') }}
@@ -64,39 +69,55 @@
             </div>
         @endif
 
-        <!-- Top Welcome & Availability Strip -->
-        <section class="rounded-3xl bg-gradient-to-r from-[#053b2c] to-[#0f766e] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
-            <div>
-                <div class="text-[11px] font-semibold text-emerald-200 uppercase tracking-wider">Zoom Booking System · {{ $user->email }}</div>
-                <h1 class="text-xl sm:text-2xl font-extrabold mt-0.5">Halo, {{ $user->name }}</h1>
-                <p class="text-xs text-emerald-100/90 mt-1">Pilih tanggal pada kalender atau klik <strong>+ Booking Zoom</strong> untuk memesan jadwal otomatis.</p>
+        <!-- Welcome & Quick Booking Banner -->
+        <section class="rounded-3xl bg-gradient-to-r from-[#053b2c] to-[#0f766e] text-white p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
+            <div class="min-w-0">
+                <div class="text-[10px] sm:text-[11px] font-semibold text-emerald-200 uppercase tracking-wider truncate">Zoom Booking · {{ $user->email }}</div>
+                <h1 class="text-lg sm:text-2xl font-extrabold mt-0.5 truncate">Halo, {{ $user->name }}</h1>
+                <p class="text-xs text-emerald-100/90 mt-1">Pesan jadwal Zoom dalam hitungan detik, cek bentrok otomatis.</p>
             </div>
-            <div class="flex items-center gap-3 shrink-0">
-                <div class="rounded-2xl bg-white/15 backdrop-blur-xs px-4 py-2.5 text-center">
-                    <div class="text-lg font-extrabold">{{ $activeAccountsCount }}</div>
-                    <div class="text-[10px] text-emerald-100 uppercase">Akun Zoom Aktif</div>
+            <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                <div class="rounded-2xl bg-white/15 backdrop-blur-xs px-3.5 py-2 text-center">
+                    <div class="text-base sm:text-lg font-extrabold">{{ $activeAccountsCount }}</div>
+                    <div class="text-[10px] text-emerald-100 uppercase">Akun Aktif</div>
                 </div>
-                <button type="button" onclick="openBookingModal()" class="px-4 py-3 rounded-2xl bg-white text-emerald-950 font-extrabold text-xs hover:bg-emerald-50 transition shadow-sm">
+                <button type="button" onclick="openBookingModal()" class="flex-1 sm:flex-initial px-4 py-3 rounded-2xl bg-white text-emerald-950 font-extrabold text-xs hover:bg-emerald-50 transition shadow-sm text-center">
                     + Booking Sekarang
                 </button>
             </div>
         </section>
 
+        <!-- Mobile Tab Switcher (Super easy navigation on HP) -->
+        <div class="lg:hidden grid grid-cols-3 gap-1.5 bg-white p-1.5 rounded-2xl border border-emerald-900/10 shadow-2xs">
+            <button type="button" onclick="switchMobileTab('calendar')" id="tab-btn-calendar"
+                class="py-2 rounded-xl text-xs font-bold bg-emerald-900 text-white transition">
+                Kalender
+            </button>
+            <button type="button" onclick="switchMobileTab('upcoming')" id="tab-btn-upcoming"
+                class="py-2 rounded-xl text-xs font-semibold text-slate-600 transition">
+                Terdekat ({{ $upcomingBookings->count() }})
+            </button>
+            <button type="button" onclick="switchMobileTab('mine')" id="tab-btn-mine"
+                class="py-2 rounded-xl text-xs font-semibold text-slate-600 transition">
+                Saya ({{ $myBookings->count() }})
+            </button>
+        </div>
+
         <!-- Main Grid: Calendar (Left) + Upcoming & My Bookings (Right) -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
             <!-- FullCalendar Panel -->
-            <section class="lg:col-span-8 rounded-3xl bg-white border border-emerald-900/10 p-5 space-y-4 shadow-xs">
-                <div class="flex flex-wrap items-center justify-between gap-2">
+            <section id="panel-calendar" class="lg:col-span-8 rounded-3xl bg-white border border-emerald-900/10 p-4 sm:p-5 space-y-4 shadow-xs">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <h2 class="text-sm font-extrabold text-emerald-950">Kalender Penggunaan Zoom</h2>
-                    <div class="flex flex-wrap items-center gap-2 text-xs">
-                        <input type="text" id="filter-search" placeholder="Cari agenda..." class="rounded-xl border border-slate-200 px-3 py-1.5 text-xs w-40">
-                        <select id="filter-host" class="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs">
-                            <option value="">Semua PIC/Host</option>
+                    <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 text-xs">
+                        <input type="text" id="filter-search" placeholder="Cari agenda..." class="col-span-2 rounded-xl border border-slate-200 px-3 py-2 sm:py-1.5 text-xs sm:w-40">
+                        <select id="filter-host" class="rounded-xl border border-slate-200 px-2.5 py-2 sm:py-1.5 text-xs">
+                            <option value="">Semua PIC</option>
                             @foreach($hosts as $h)
                                 <option value="{{ $h->id }}">{{ $h->name }}</option>
                             @endforeach
                         </select>
-                        <select id="filter-status" class="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs">
+                        <select id="filter-status" class="rounded-xl border border-slate-200 px-2.5 py-2 sm:py-1.5 text-xs">
                             <option value="">Semua Status</option>
                             <option value="confirmed">Confirmed</option>
                             <option value="pending">Pending</option>
@@ -114,20 +135,20 @@
                     <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span> Cancelled</span>
                 </div>
 
-                <div id="zoom-calendar" class="min-h-[480px]"></div>
+                <div id="zoom-calendar" class="min-h-[420px]"></div>
             </section>
 
             <!-- Right Sidebar: Jadwal Terdekat & Booking Saya -->
-            <aside class="lg:col-span-4 space-y-6">
-                <div class="rounded-3xl bg-white border border-emerald-900/10 p-5 space-y-3 shadow-xs">
+            <aside class="lg:col-span-4 space-y-5">
+                <div id="panel-upcoming" class="hidden lg:block rounded-3xl bg-white border border-emerald-900/10 p-4 sm:p-5 space-y-3 shadow-xs">
                     <h2 class="text-sm font-extrabold text-emerald-950">Jadwal Terdekat</h2>
                     @forelse($upcomingBookings as $b)
-                        <div class="rounded-2xl border border-slate-100 bg-slate-50/70 p-3 text-xs space-y-1">
+                        <div class="rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 text-xs space-y-1.5">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="font-bold text-slate-900 truncate">{{ $b->agenda }}</span>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold text-white" style="background-color: {{ $b->status_color }}">{{ $b->status_label }}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold text-white shrink-0" style="background-color: {{ $b->status_color }}">{{ $b->status_label }}</span>
                             </div>
-                            <div class="text-slate-500">
+                            <div class="text-slate-600 font-medium">
                                 {{ $b->booking_date->format('d M Y') }} &middot; {{ substr($b->start_time, 0, 5) }} - {{ substr($b->end_time, 0, 5) }} WIB
                             </div>
                             <div class="text-[11px] text-emerald-700 font-medium">PIC: {{ $b->host?->name ?? 'PIC Zoom IHI' }}</div>
@@ -137,25 +158,29 @@
                     @endforelse
                 </div>
 
-                <div class="rounded-3xl bg-white border border-emerald-900/10 p-5 space-y-3 shadow-xs">
+                <div id="panel-mine" class="hidden lg:block rounded-3xl bg-white border border-emerald-900/10 p-4 sm:p-5 space-y-3 shadow-xs">
                     <h2 class="text-sm font-extrabold text-emerald-950">Booking Saya</h2>
                     @forelse($myBookings as $mb)
-                        <div class="rounded-2xl border border-slate-100 p-3 text-xs space-y-1.5">
+                        <div class="rounded-2xl border border-slate-100 p-3.5 text-xs space-y-2">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="font-bold text-slate-900 truncate">{{ $mb->agenda }}</span>
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold text-white shrink-0" style="background-color: {{ $mb->status_color }}">{{ $mb->status_label }}</span>
                             </div>
                             <div class="text-slate-500">
-                                {{ $mb->booking_date->format('d M Y') }} &middot; {{ substr($mb->start_time, 0, 5) }} - {{ substr($mb->end_time, 0, 5) }}
+                                {{ $mb->booking_date->format('d M Y') }} &middot; {{ substr($mb->start_time, 0, 5) }} - {{ substr($mb->end_time, 0, 5) }} WIB
                             </div>
                             @if($mb->zoom_join_url && $mb->status === 'confirmed')
-                                <div class="pt-1 space-y-0.5">
-                                    <a href="{{ $mb->zoom_join_url }}" target="_blank" class="inline-flex items-center gap-1 text-emerald-700 font-bold hover:underline">
+                                <div class="rounded-xl bg-emerald-50/70 border border-emerald-200/70 p-2.5 space-y-1">
+                                    <a href="{{ $mb->zoom_join_url }}" target="_blank" class="inline-flex items-center gap-1 text-emerald-800 font-bold hover:underline">
                                         Buka Link Zoom (ID: {{ $mb->zoom_meeting_id }}) &rarr;
                                     </a>
                                     @if($mb->zoom_passcode)
-                                        <div class="text-[11px] text-slate-600">Passcode: <span class="font-mono font-bold">{{ $mb->zoom_passcode }}</span></div>
+                                        <div class="text-[11px] text-slate-700">Passcode: <span class="font-mono font-bold">{{ $mb->zoom_passcode }}</span></div>
                                     @endif
+                                    <button type="button" onclick="copyZoomInfo(@js($mb->agenda), @js($mb->zoom_join_url), @js($mb->zoom_meeting_id), @js($mb->zoom_passcode))"
+                                        class="mt-1 inline-flex items-center px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100">
+                                        Salin Link &amp; Passcode
+                                    </button>
                                 </div>
                             @endif
                             @if(!empty($mb->invited_emails))
@@ -164,7 +189,7 @@
                             @if(in_array($mb->status, ['confirmed', 'pending'], true))
                                 <form action="{{ route('bookings.cancel', $mb) }}" method="POST" onsubmit="return confirm('Batalkan booking ini?')" class="pt-1">
                                     @csrf
-                                    <button type="submit" class="text-[11px] font-semibold text-red-600 hover:underline">Batalkan Booking</button>
+                                    <button type="submit" class="text-[11px] font-semibold text-red-600 hover:underline py-1">Batalkan Booking</button>
                                 </form>
                             @endif
                         </div>
@@ -176,20 +201,26 @@
         </div>
     </main>
 
-    <!-- Simple 4-Input Booking Modal -->
-    <div id="booking-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="w-full max-w-lg rounded-3xl bg-white p-6 sm:p-7 shadow-2xl space-y-5">
-            <div class="flex items-center justify-between">
+    <!-- Floating Bottom-Right CTA on Mobile -->
+    <button type="button" onclick="openBookingModal()"
+        class="lg:hidden fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-5 py-3.5 rounded-full bg-emerald-800 text-white font-extrabold text-xs shadow-xl active:scale-95 transition">
+        <span>+ Booking Zoom</span>
+    </button>
+
+    <!-- Simple 4-Input Booking Modal (Bottom-Sheet on Mobile, Centered on Desktop) -->
+    <div id="booking-modal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
+        <div class="w-full max-w-lg rounded-t-3xl sm:rounded-3xl bg-white p-5 sm:p-7 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between sticky top-0 bg-white pb-2 border-b border-slate-100">
                 <div>
-                    <h3 class="text-lg font-extrabold text-emerald-950">New Zoom Booking</h3>
-                    <p class="text-xs text-slate-500">Identitas diisi otomatis dari akun SSO Anda.</p>
+                    <h3 class="text-base sm:text-lg font-extrabold text-emerald-950">New Zoom Booking</h3>
+                    <p class="text-[11px] sm:text-xs text-slate-500">Identitas diisi otomatis dari akun SSO Anda.</p>
                 </div>
-                <button type="button" onclick="closeBookingModal()" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold">&times;</button>
+                <button type="button" onclick="closeBookingModal()" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold text-lg">&times;</button>
             </div>
 
             <form action="{{ route('bookings.store') }}" method="POST" class="space-y-4">
                 @csrf
-                <div class="grid grid-cols-2 gap-3 rounded-2xl bg-emerald-50/80 border border-emerald-200/70 p-3 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-2xl bg-emerald-50/80 border border-emerald-200/70 p-3 text-xs">
                     <div>
                         <div class="text-[10px] text-emerald-700 font-semibold uppercase">Nama Pemohon</div>
                         <div class="font-bold text-slate-900 truncate">{{ $user->name }}</div>
@@ -203,27 +234,29 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Agenda / Nama Kegiatan *</label>
                     <input type="text" name="agenda" value="{{ old('agenda') }}" required placeholder="Contoh: Rapat Koordinasi Program"
-                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                        class="w-full rounded-xl border border-slate-300 px-3.5 py-3 sm:py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal *</label>
                         <input type="date" id="booking_date" name="booking_date" value="{{ old('booking_date', now()->toDateString()) }}" min="{{ now()->toDateString() }}" required
-                            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            class="w-full rounded-xl border border-slate-300 px-3 py-3 sm:py-2 text-sm sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600">
                     </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Jam Mulai *</label>
-                        <input type="time" id="start_time" name="start_time" value="{{ old('start_time', '09:00') }}" required
-                            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Durasi *</label>
-                        <select id="duration_minutes" name="duration_minutes" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600">
-                            @foreach([30 => '30 Menit', 60 => '60 Menit', 90 => '90 Menit', 120 => '2 Jam', 180 => '3 Jam', 240 => '4 Jam'] as $mins => $label)
-                                <option value="{{ $mins }}" @selected((int) old('duration_minutes', $defaultDuration) === $mins)>{{ $label }}</option>
-                            @endforeach
-                        </select>
+                    <div class="grid grid-cols-2 sm:contents gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Jam Mulai *</label>
+                            <input type="time" id="start_time" name="start_time" value="{{ old('start_time', '09:00') }}" required
+                                class="w-full rounded-xl border border-slate-300 px-3 py-3 sm:py-2 text-sm sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Durasi *</label>
+                            <select id="duration_minutes" name="duration_minutes" class="w-full rounded-xl border border-slate-300 px-3 py-3 sm:py-2 text-sm sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                                @foreach([30 => '30 Menit', 60 => '60 Menit', 90 => '90 Menit', 120 => '2 Jam', 180 => '3 Jam', 240 => '4 Jam'] as $mins => $label)
+                                    <option value="{{ $mins }}" @selected((int) old('duration_minutes', $defaultDuration) === $mins)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                     </div>
                 </div>
 
@@ -235,23 +268,23 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Email Peserta yang Diundang (Opsional &middot; Bisa Email Umum)</label>
                     <textarea name="invited_emails_raw" rows="2" placeholder="peserta1@gmail.com, mitra@yahoo.com, tim@instituthijauindonesia.or.id"
-                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600">{{ old('invited_emails_raw') }}</textarea>
+                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600">{{ old('invited_emails_raw') }}</textarea>
                     <p class="text-[10px] text-slate-500 mt-1">Pisahkan dengan koma atau baris baru. Dikirim otomatis 2 email per batch (jeda acak 5&ndash;10 detik).</p>
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Keterangan (Opsional)</label>
                     <textarea name="notes" rows="2" placeholder="Informasi tambahan atau catatan teknis..."
-                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600">{{ old('notes') }}</textarea>
+                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600">{{ old('notes') }}</textarea>
                 </div>
 
-                <label class="flex items-center gap-2 text-xs text-slate-600">
-                    <input type="checkbox" id="is_breakout_request" name="is_breakout_request" value="1" class="rounded border-slate-300 text-emerald-700">
+                <label class="flex items-center gap-2.5 text-xs text-slate-600 py-1">
+                    <input type="checkbox" id="is_breakout_request" name="is_breakout_request" value="1" class="w-4 h-4 rounded border-slate-300 text-emerald-700">
                     <span>Ajukan koordinasi Breakout Room (jika jam bersamaan terpakai)</span>
                 </label>
 
                 <button type="submit" id="submit-booking-btn"
-                    class="w-full py-3 rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs tracking-wide transition shadow-sm">
+                    class="w-full py-3.5 rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs tracking-wide transition shadow-sm">
                     BOOK ZOOM NOW
                 </button>
             </form>
@@ -259,14 +292,14 @@
     </div>
 
     <!-- Event Detail Modal -->
-    <div id="event-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl space-y-4">
+    <div id="event-modal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
+        <div class="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-white p-6 shadow-2xl space-y-4">
             <div class="flex items-start justify-between gap-2">
                 <div>
                     <span id="ev-status" class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold text-white mb-1"></span>
                     <h3 id="ev-title" class="text-base font-extrabold text-slate-900"></h3>
                 </div>
-                <button type="button" onclick="document.getElementById('event-modal').classList.add('hidden')" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 font-bold">&times;</button>
+                <button type="button" onclick="document.getElementById('event-modal').classList.add('hidden')" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 font-bold text-lg">&times;</button>
             </div>
             <div class="space-y-1.5 text-xs text-slate-600">
                 <div><strong>Pemohon:</strong> <span id="ev-requester"></span></div>
@@ -275,15 +308,48 @@
                 <div><strong>Meeting ID:</strong> <span id="ev-meeting-id" class="font-mono"></span></div>
                 <div><strong>Passcode:</strong> <span id="ev-passcode" class="font-mono"></span></div>
             </div>
-            <div id="ev-join-wrap" class="hidden pt-2">
-                <a id="ev-join-url" href="#" target="_blank" class="w-full inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-emerald-800 text-white text-xs font-bold hover:bg-emerald-900">
+            <div id="ev-join-wrap" class="hidden pt-2 space-y-2">
+                <a id="ev-join-url" href="#" target="_blank" class="w-full inline-flex items-center justify-center px-4 py-3 rounded-xl bg-emerald-800 text-white text-xs font-bold hover:bg-emerald-900">
                     Buka Link Zoom &rarr;
                 </a>
+                <button type="button" id="ev-copy-btn" class="w-full inline-flex items-center justify-center px-4 py-2.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 text-xs font-semibold">
+                    Salin Link &amp; Passcode
+                </button>
             </div>
         </div>
     </div>
 
 <script>
+function switchMobileTab(tab) {
+    const panels = {
+        calendar: document.getElementById('panel-calendar'),
+        upcoming: document.getElementById('panel-upcoming'),
+        mine: document.getElementById('panel-mine'),
+    };
+    const btns = {
+        calendar: document.getElementById('tab-btn-calendar'),
+        upcoming: document.getElementById('tab-btn-upcoming'),
+        mine: document.getElementById('tab-btn-mine'),
+    };
+    Object.keys(panels).forEach(k => {
+        if (!panels[k] || !btns[k]) return;
+        if (k === tab) {
+            panels[k].classList.remove('hidden');
+            btns[k].classList.add('bg-emerald-900', 'text-white', 'font-bold');
+            btns[k].classList.remove('text-slate-600');
+        } else {
+            panels[k].classList.add('hidden');
+            btns[k].classList.remove('bg-emerald-900', 'text-white', 'font-bold');
+            btns[k].classList.add('text-slate-600');
+        }
+    });
+}
+
+function copyZoomInfo(agenda, url, meetingId, passcode) {
+    const text = `Undangan Zoom: ${agenda}\nLink: ${url}\nMeeting ID: ${meetingId || '-'}\nPasscode: ${passcode || '-'}`;
+    navigator.clipboard?.writeText(text).then(() => alert('Link & Passcode Zoom berhasil disalin!'));
+}
+
 const modal = document.getElementById('booking-modal');
 function openBookingModal(dateStr = null) {
     if (dateStr) document.getElementById('booking_date').value = dateStr;
@@ -330,15 +396,16 @@ async function checkAvailability() {
 });
 
 document.addEventListener('DOMContentLoaded', function () {
+    const isMobile = window.innerWidth < 640;
     const calendarEl = document.getElementById('zoom-calendar');
     const calendar = new FullCalendar.Calendar(calendarEl, {
-        initialView: 'dayGridMonth',
+        initialView: isMobile ? 'listWeek' : 'dayGridMonth',
         locale: 'id',
         height: 'auto',
         headerToolbar: {
             left: 'prev,next today',
             center: 'title',
-            right: 'dayGridMonth,timeGridWeek,timeGridDay'
+            right: isMobile ? 'listWeek,dayGridMonth' : 'dayGridMonth,timeGridWeek,timeGridDay,listWeek'
         },
         events: function (info, successCallback, failureCallback) {
             const params = new URLSearchParams({
@@ -369,6 +436,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const joinWrap = document.getElementById('ev-join-wrap');
             if (p.join_url && p.status === 'confirmed') {
                 document.getElementById('ev-join-url').href = p.join_url;
+                document.getElementById('ev-copy-btn').onclick = () => copyZoomInfo(info.event.title, p.join_url, p.meeting_id, p.passcode);
                 joinWrap.classList.remove('hidden');
             } else {
                 joinWrap.classList.add('hidden');
