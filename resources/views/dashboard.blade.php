@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>IHI Meet — Zoom Booking System | Institut Hijau Indonesia</title>
+    <link rel="icon" type="image/png" href="{{ asset('logo.PNG') }}">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -24,7 +25,7 @@
     <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-emerald-900/10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-900 text-white flex items-center justify-center font-extrabold text-xs sm:text-sm shrink-0">ZM</div>
+                <img src="{{ asset('logo.PNG') }}" alt="IHI Meet" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-contain bg-emerald-50 p-0.5 border border-emerald-200/70 shrink-0">
                 <div class="min-w-0">
                     <div class="font-extrabold text-sm text-emerald-950 leading-tight truncate">IHI Meet</div>
                     <div class="hidden sm:block text-[11px] text-emerald-700">One Login. One Booking. Done.</div>

@@ -35,7 +35,8 @@
             </div>
         </div>
 
-        <div class="text-center border-b border-slate-200 pb-4">
+        <div class="text-center border-b border-slate-200 pb-4 space-y-2">
+            <img src="{{ asset('logo.PNG') }}" alt="IHI Meet" class="h-10 w-auto object-contain mx-auto">
             <h1 class="text-lg font-extrabold tracking-tight text-emerald-950">LAPORAN PENGGUNAAN ZOOM INSTITUT HIJAU INDONESIA</h1>
             <p class="text-xs text-slate-500 mt-1">Periode: {{ \Carbon\Carbon::parse($startDate)->format('d M Y') }} &ndash; {{ \Carbon\Carbon::parse($endDate)->format('d M Y') }}</p>
         </div>

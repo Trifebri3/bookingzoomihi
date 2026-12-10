@@ -4,12 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Panel — IHI Meet | Institut Hijau Indonesia</title>
+    <link rel="icon" type="image/png" href="{{ asset('logo.PNG') }}">
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900">
     <header class="bg-slate-900 text-white">
         <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-            <div class="font-bold text-sm">IHI Meet &mdash; Admin Management</div>
+            <div class="flex items-center gap-2.5">
+                <img src="{{ asset('logo.PNG') }}" alt="IHI Meet" class="w-8 h-8 rounded-lg object-contain bg-white p-0.5">
+                <div class="font-bold text-sm">IHI Meet &mdash; Admin Management</div>
+            </div>
             <div class="flex items-center gap-2 text-xs">
                 <a href="{{ route('reports.index') }}" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 font-semibold">Laporan PDF</a>
                 <a href="{{ route('dashboard') }}" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-semibold">&larr; Kalender Booking</a>
