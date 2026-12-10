@@ -6,11 +6,51 @@ use App\Jobs\SendBookingInviteBatchJob;
 use App\Models\Booking;
 use App\Models\BookingNotification;
 use App\Models\SystemSetting;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 class BookingNotificationService
 {
+    public function sendBreakoutCoordinationAlert(Booking $newBooking, Collection $conflicts): void
+    {
+        if ($conflicts->isEmpty()) {
+            return;
+        }
+
+        $conflictLines = $conflicts->map(function (Booking $c, int $idx) {
+            $num = $idx + 1;
+            $time = substr($c->start_time, 0, 5) . ' - ' . substr($c->end_time, 0, 5) . ' WIB';
+            $pic = $c->host?->name ?? 'PIC Zoom IHI';
+            $requester = $c->user ? "{$c->user->name} ({$c->user->email})" : '-';
+            return "{$num}. {$c->agenda} | {$time} | Pemohon: {$requester} | PIC: {$pic}";
+        })->implode("\n");
+
+        $subject = "[IHI Meet - Koordinasi Breakout Room] Jadwal Bersamaan: {$newBooking->agenda}";
+        $intro = implode("\n", [
+            'PERHATIAN: Terdeteksi penggunaan Zoom pada waktu/jam yang bersamaan.',
+            'Silakan antar PIC/pihak saling berkoordinasi untuk membuat Breakout Room sesuai kebutuhan.',
+            '',
+            'Jadwal yang bersamaan pada tanggal ' . $newBooking->booking_date->format('d M Y') . ':',
+            $conflictLines,
+        ]);
+
+        $body = $this->formatBookingBody($newBooking, $intro);
+
+        $recipients = collect([$newBooking->user?->email, SystemSetting::getValue('admin_notification_email')]);
+        foreach ($conflicts as $conflict) {
+            $recipients->push($conflict->user?->email);
+            $recipients->push($conflict->host?->email);
+        }
+
+        $recipients
+            ->map(fn ($e) => strtolower(trim((string) $e)))
+            ->filter(fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL) !== false)
+            ->unique()
+            ->each(function (string $email) use ($newBooking, $subject, $body) {
+                $this->deliverEmail($newBooking, $email, 'breakout_coordination', $subject, $body);
+            });
+    }
     public function sendConfirmation(Booking $booking): void
     {
         $subject = "[IHI Meet] Konfirmasi Booking Zoom: {$booking->agenda}";

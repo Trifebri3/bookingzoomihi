@@ -59,29 +59,41 @@
             </div>
         </div>
 
+        <div class="rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs text-amber-900">
+            <em>*Jika ada penggunaan Zoom di waktu/jam yang bersamaan, silakan antar PIC/pihak saling berkoordinasi untuk membuat Breakout Room sesuai kebutuhan.</em>
+        </div>
+
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs border-collapse">
                 <thead>
-                    <tr class="border-b-2 border-slate-300 text-slate-600">
-                        <th class="py-2 pr-3">Tanggal</th>
-                        <th class="py-2 pr-3">Waktu</th>
-                        <th class="py-2 pr-3">Agenda</th>
-                        <th class="py-2 pr-3">Pemohon</th>
-                        <th class="py-2 pr-3">PIC / Host</th>
-                        <th class="py-2 pr-3">Durasi</th>
-                        <th class="py-2">Status</th>
+                    <tr class="border-b-2 border-slate-300 text-slate-700 bg-slate-50">
+                        <th class="py-2.5 px-2">No.</th>
+                        <th class="py-2.5 px-2">Agenda</th>
+                        <th class="py-2.5 px-2">Hari, Tanggal</th>
+                        <th class="py-2.5 px-2">Waktu (dalam WIB)</th>
+                        <th class="py-2.5 px-2">Durasi (dalam menit)</th>
+                        <th class="py-2.5 px-2">PIC/Host Zoom</th>
+                        <th class="py-2.5 px-2">Keterangan</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
-                    @forelse($bookings as $b)
+                    @forelse($bookings as $index => $b)
                         <tr>
-                            <td class="py-2 pr-3">{{ $b->booking_date->format('d/m/Y') }}</td>
-                            <td class="py-2 pr-3 font-mono">{{ substr($b->start_time, 0, 5) }}-{{ substr($b->end_time, 0, 5) }}</td>
-                            <td class="py-2 pr-3 font-semibold">{{ $b->agenda }}</td>
-                            <td class="py-2 pr-3">{{ $b->user?->name }}</td>
-                            <td class="py-2 pr-3">{{ $b->host?->name ?? '-' }}</td>
-                            <td class="py-2 pr-3">{{ $b->duration_minutes }} mnt</td>
-                            <td class="py-2 font-semibold">{{ $b->status_label }}</td>
+                            <td class="py-2.5 px-2 font-semibold">{{ $index + 1 }}</td>
+                            <td class="py-2.5 px-2 font-semibold text-slate-900">{{ $b->agenda }}</td>
+                            <td class="py-2.5 px-2">{{ $b->booking_date->locale('id')->translatedFormat('l, j F Y') }}</td>
+                            <td class="py-2.5 px-2 font-mono">{{ str_replace(':', '.', substr($b->start_time, 0, 5)) }} - {{ str_replace(':', '.', substr($b->end_time, 0, 5)) }}</td>
+                            <td class="py-2.5 px-2">{{ $b->duration_minutes }}</td>
+                            <td class="py-2.5 px-2">{{ $b->host?->name ?? $b->user?->name ?? '-' }}</td>
+                            <td class="py-2.5 px-2">
+                                <span class="font-semibold">{{ $b->status_label }}</span>
+                                @if($b->is_breakout_request)
+                                    <span class="text-amber-700">(Breakout Room)</span>
+                                @endif
+                                @if($b->notes)
+                                    <div class="text-[11px] text-slate-500">{{ $b->notes }}</div>
+                                @endif
+                            </td>
                         </tr>
                     @empty
                         <tr><td colspan="7" class="py-6 text-center text-slate-400">Tidak ada data pada periode ini.</td></tr>

@@ -206,6 +206,13 @@ class BookingController extends Controller
             $this->notificationService->sendStatusUpdate($booking->fresh(['user', 'host', 'account']), 'Menunggu persetujuan admin / koordinasi Breakout Room.');
         }
 
+        if ($check['conflicts']->isNotEmpty()) {
+            $this->notificationService->sendBreakoutCoordinationAlert(
+                $booking->fresh(['user', 'host', 'account']),
+                $check['conflicts']
+            );
+        }
+
         return redirect()->route('dashboard')->with(
             'success',
             $status === 'confirmed'

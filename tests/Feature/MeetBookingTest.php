@@ -71,6 +71,12 @@ class MeetBookingTest extends TestCase
             'agenda' => 'Rapat Breakout Paralel',
             'status' => 'pending',
         ]);
+
+        // Otomatis mengirim notifikasi koordinasi Breakout Room
+        $this->assertDatabaseHas('booking_notifications', [
+            'type' => 'breakout_coordination',
+            'recipient_email' => $staff->email,
+        ]);
     }
 
     public function test_admin_can_approve_and_view_report_and_user_can_cancel(): void
