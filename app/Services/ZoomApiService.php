@@ -17,6 +17,13 @@ class ZoomApiService
             && filled(config('services.zoom.client_secret'));
     }
 
+    private function httpClient()
+    {
+        $needsLocalBypass = app()->isLocal() || (PHP_OS_FAMILY === 'Windows' && empty(ini_get('curl.cainfo')) && empty(ini_get('openssl.cafile')));
+
+        return Http::when($needsLocalBypass, fn ($http) => $http->withoutVerifying());
+    }
+
     public function getAccessToken(): ?string
     {
         if (!$this->isConfigured()) {
@@ -24,21 +31,26 @@ class ZoomApiService
         }
 
         return Cache::remember('zoom_s2s_access_token', now()->addMinutes(50), function () {
-            $resp = Http::when(app()->isLocal(), fn ($http) => $http->withoutVerifying())
-                ->asForm()
-                ->withBasicAuth(config('services.zoom.client_id'), config('services.zoom.client_secret'))
-                ->timeout(15)
-                ->post('https://zoom.us/oauth/token', [
-                    'grant_type' => 'account_credentials',
-                    'account_id' => config('services.zoom.account_id'),
-                ]);
+            try {
+                $resp = $this->httpClient()
+                    ->asForm()
+                    ->withBasicAuth(config('services.zoom.client_id'), config('services.zoom.client_secret'))
+                    ->timeout(15)
+                    ->post('https://zoom.us/oauth/token', [
+                        'grant_type' => 'account_credentials',
+                        'account_id' => config('services.zoom.account_id'),
+                    ]);
 
-            if (!$resp->successful()) {
-                Log::error('Zoom OAuth token error', ['status' => $resp->status(), 'body' => $resp->body()]);
+                if (!$resp->successful()) {
+                    Log::error('Zoom OAuth token error', ['status' => $resp->status(), 'body' => $resp->body()]);
+                    return null;
+                }
+
+                return $resp->json('access_token');
+            } catch (\Throwable $e) {
+                Log::error('Zoom OAuth token exception: ' . $e->getMessage());
                 return null;
             }
-
-            return $resp->json('access_token');
         });
     }
 
@@ -56,7 +68,7 @@ class ZoomApiService
 
         if ($token) {
             try {
-                $resp = Http::when(app()->isLocal(), fn ($http) => $http->withoutVerifying())
+                $resp = $this->httpClient()
                     ->withToken($token)
                     ->timeout(15)
                     ->post("https://api.zoom.us/v2/users/{$zoomUserId}/meetings", [
@@ -125,7 +137,7 @@ class ZoomApiService
         }
 
         try {
-            Http::when(app()->isLocal(), fn ($http) => $http->withoutVerifying())
+            $this->httpClient()
                 ->withToken($token)
                 ->timeout(10)
                 ->delete("https://api.zoom.us/v2/meetings/{$meetingId}");
