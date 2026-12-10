@@ -27,11 +27,25 @@ class AdminMeetController extends Controller
             'total_bookings' => Booking::count(),
             'confirmed' => Booking::where('status', 'confirmed')->count(),
             'pending' => Booking::where('status', 'pending')->count(),
+            'cancelled' => Booking::where('status', 'cancelled')->count(),
             'total_hours' => round((int) Booking::whereIn('status', ['confirmed', 'completed'])->sum('duration_minutes') / 60, 1),
+            'emails_sent' => \App\Models\BookingNotification::where('status', 'sent')->count(),
+            'breakout_alerts' => \App\Models\BookingNotification::where('type', 'breakout_coordination')->count(),
         ];
+
+        $hostStats = ZoomHost::withCount(['bookings' => fn ($q) => $q->whereIn('status', ['confirmed', 'completed'])])
+            ->withSum(['bookings' => fn ($q) => $q->whereIn('status', ['confirmed', 'completed'])], 'duration_minutes')
+            ->get();
+
+        $topRequesters = User::withCount('bookings')
+            ->orderByDesc('bookings_count')
+            ->limit(6)
+            ->get();
 
         return view('admin.index', [
             'stats' => $stats,
+            'hostStats' => $hostStats,
+            'topRequesters' => $topRequesters,
             'bookings' => Booking::with(['user', 'host', 'account'])->latest('booking_date')->latest('start_time')->limit(50)->get(),
             'accounts' => ZoomAccount::withCount('bookings')->get(),
             'hosts' => ZoomHost::with('account')->get(),

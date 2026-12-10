@@ -22,7 +22,7 @@
             <div class="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-semibold text-emerald-900">{{ session('success') }}</div>
         @endif
 
-        <section class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <section class="grid grid-cols-2 md:grid-cols-6 gap-4">
             <div class="rounded-2xl bg-white border border-slate-200 p-4">
                 <div class="text-xs text-slate-500">Total Booking</div>
                 <div class="text-2xl font-extrabold mt-1">{{ $stats['total_bookings'] }}</div>
@@ -36,8 +36,57 @@
                 <div class="text-2xl font-extrabold text-amber-600 mt-1">{{ $stats['pending'] }}</div>
             </div>
             <div class="rounded-2xl bg-white border border-slate-200 p-4">
+                <div class="text-xs text-slate-500">Dibatalkan</div>
+                <div class="text-2xl font-extrabold text-slate-600 mt-1">{{ $stats['cancelled'] }}</div>
+            </div>
+            <div class="rounded-2xl bg-white border border-slate-200 p-4">
                 <div class="text-xs text-slate-500">Total Durasi</div>
                 <div class="text-2xl font-extrabold mt-1">{{ $stats['total_hours'] }} Jam</div>
+            </div>
+            <div class="rounded-2xl bg-white border border-slate-200 p-4">
+                <div class="text-xs text-slate-500">Email Terkirim</div>
+                <div class="text-2xl font-extrabold text-teal-700 mt-1">{{ $stats['emails_sent'] }}</div>
+                <div class="text-[10px] text-amber-700 mt-0.5">{{ $stats['breakout_alerts'] }} alert breakout</div>
+            </div>
+        </section>
+
+        <!-- Statistik PIC/Host & Pemohon Aktif -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="rounded-3xl bg-white border border-slate-200 p-6 space-y-3">
+                <h2 class="text-sm font-bold">Statistik Penggunaan per PIC / Host</h2>
+                <div class="space-y-2 text-xs">
+                    @foreach($hostStats as $hs)
+                        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                            <div>
+                                <div class="font-semibold text-slate-900">{{ $hs->name }}</div>
+                                <div class="text-[11px] text-slate-500">{{ $hs->email }}</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="font-bold text-emerald-800">{{ $hs->bookings_count }} meeting</div>
+                                <div class="text-[11px] text-slate-500">{{ round((int) ($hs->bookings_sum_duration_minutes ?? 0) / 60, 1) }} jam</div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
+            <div class="rounded-3xl bg-white border border-slate-200 p-6 space-y-3">
+                <h2 class="text-sm font-bold">Pemohon Teraktif &amp; Aktivitas Terbaru</h2>
+                <div class="flex flex-wrap gap-2">
+                    @foreach($topRequesters as $req)
+                        <span class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-900">
+                            {{ $req->name }} ({{ $req->bookings_count }})
+                        </span>
+                    @endforeach
+                </div>
+                <div class="pt-2 border-t border-slate-100 space-y-1.5 max-h-40 overflow-y-auto text-[11px]">
+                    @foreach($logs->take(6) as $log)
+                        <div class="text-slate-600">
+                            <span class="font-semibold text-slate-900">{{ $log->action }}</span>: {{ $log->description }}
+                            <span class="text-slate-400">&middot; {{ $log->created_at?->diffForHumans() }}</span>
+                        </div>
+                    @endforeach
+                </div>
             </div>
         </section>
 

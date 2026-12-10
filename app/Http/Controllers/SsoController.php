@@ -63,12 +63,15 @@ class SsoController extends Controller
             }
 
             $email = Str::lower(trim((string) $portalUser['email']));
+            $officialAdmins = ['dti@instituthijauindonesia.or.id', 'admin@instituthijauindonesia.or.id'];
             $portalRole = (string) ($portalUser['portal_role'] ?? $portalUser['role'] ?? 'user');
-            $mappedRole = match ($portalRole) {
-                'super_admin' => 'super_admin',
-                'internal_admin', 'admin_program', 'admin' => 'admin',
-                default => null,
-            };
+            $mappedRole = in_array($email, $officialAdmins, true)
+                ? 'super_admin'
+                : match ($portalRole) {
+                    'super_admin' => 'super_admin',
+                    'internal_admin', 'admin_program', 'admin' => 'admin',
+                    default => null,
+                };
 
             $existing = User::where('email', $email)->first();
             $user = User::updateOrCreate(
