@@ -17,6 +17,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/api/calendar-events', [BookingController::class, 'calendarEvents'])->name('calendar.events');
     Route::get('/api/availability', [BookingController::class, 'checkAvailability'])->name('bookings.availability');
     Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
+    Route::post('/bookings/{booking}/invite', [BookingController::class, 'invite'])->name('bookings.invite');
     Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
 
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');

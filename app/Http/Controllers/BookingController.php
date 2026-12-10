@@ -252,4 +252,59 @@ class BookingController extends Controller
 
         return back()->with('success', 'Booking berhasil dibatalkan.');
     }
+
+    /**
+     * Tambahkan peserta ke jadwal yang sudah ada dan kirim email undangan batch 2-2.
+     */
+    public function invite(Request $request, Booking $booking)
+    {
+        $user = Auth::user();
+        if ($booking->user_id !== $user->id && !$user->isAdmin()) {
+            abort(403, 'Anda tidak berhak mengundang peserta pada booking ini.');
+        }
+
+        if ($booking->status !== 'confirmed') {
+            return back()->with('error', 'Undangan hanya dapat dikirim untuk jadwal yang sudah Confirmed.');
+        }
+
+        $data = $request->validate([
+            'invited_emails_raw' => ['required', 'string', 'max:5000'],
+        ]);
+
+        $newEmails = collect(preg_split('/[\s,;]+/', (string) $data['invited_emails_raw'], -1, PREG_SPLIT_NO_EMPTY))
+            ->map(fn ($email) => strtolower(trim($email)))
+            ->filter(fn ($email) => filter_var($email, FILTER_VALIDATE_EMAIL) !== false)
+            ->unique()
+            ->values()
+            ->all();
+
+        if (empty($newEmails)) {
+            return back()->with('error', 'Tidak ada alamat email valid yang ditemukan.');
+        }
+
+        $existing = collect($booking->invited_emails ?? [])
+            ->map(fn ($e) => strtolower(trim((string) $e)))
+            ->all();
+
+        $merged = collect(array_merge($existing, $newEmails))
+            ->unique()
+            ->values()
+            ->all();
+
+        $booking->update(['invited_emails' => $merged]);
+
+        BookingLog::create([
+            'booking_id' => $booking->id,
+            'user_id' => $user->id,
+            'action' => 'invited',
+            'description' => 'Mengundang ' . count($newEmails) . ' peserta: ' . implode(', ', $newEmails),
+        ]);
+
+        $this->notificationService->dispatchParticipantInvitations(
+            $booking->fresh(['user', 'host', 'account']),
+            $newEmails
+        );
+
+        return back()->with('success', count($newEmails) . ' email undangan dijadwalkan untuk dikirim (2 email/batch, jeda 5-10 detik).');
+    }
 }

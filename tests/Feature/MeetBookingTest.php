@@ -165,5 +165,14 @@ class MeetBookingTest extends TestCase
         $booking->refresh();
         $this->assertSame('1122334455', $booking->zoom_meeting_id);
         $this->assertSame('MANUAL99', $booking->zoom_passcode);
+
+        // Undang peserta tambahan setelah jadwal sudah ada (3 email -> 2 batch: 2 & 1)
+        Queue::fake();
+        $this->actingAs($staff)->post("/bookings/{$booking->id}/invite", [
+            'invited_emails_raw' => 'baru1@gmail.com, baru2@yahoo.com, baru3@gmail.com',
+        ])->assertRedirect();
+
+        $this->assertCount(8, $booking->fresh()->invited_emails);
+        Queue::assertPushed(SendBookingInviteBatchJob::class, 2);
     }
 }

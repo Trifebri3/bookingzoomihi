@@ -170,17 +170,31 @@
                                 {{ $mb->booking_date->format('d M Y') }} &middot; {{ substr($mb->start_time, 0, 5) }} - {{ substr($mb->end_time, 0, 5) }} WIB
                             </div>
                             @if($mb->zoom_join_url && $mb->status === 'confirmed')
-                                <div class="rounded-xl bg-emerald-50/70 border border-emerald-200/70 p-2.5 space-y-1">
+                                <div class="rounded-xl bg-emerald-50/70 border border-emerald-200/70 p-2.5 space-y-1.5">
                                     <a href="{{ $mb->zoom_join_url }}" target="_blank" class="inline-flex items-center gap-1 text-emerald-800 font-bold hover:underline">
                                         Buka Link Zoom (ID: {{ $mb->zoom_meeting_id }}) &rarr;
                                     </a>
                                     @if($mb->zoom_passcode)
                                         <div class="text-[11px] text-slate-700">Passcode: <span class="font-mono font-bold">{{ $mb->zoom_passcode }}</span></div>
                                     @endif
-                                    <button type="button" onclick="copyZoomInfo(@js($mb->agenda), @js($mb->zoom_join_url), @js($mb->zoom_meeting_id), @js($mb->zoom_passcode))"
-                                        class="mt-1 inline-flex items-center px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100">
-                                        Salin Link &amp; Passcode
-                                    </button>
+                                    <div class="flex flex-wrap gap-1.5 pt-0.5">
+                                        <button type="button" onclick="copyZoomInfo(@js($mb->agenda), @js($mb->zoom_join_url), @js($mb->zoom_meeting_id), @js($mb->zoom_passcode))"
+                                            class="inline-flex items-center px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100">
+                                            Salin Link &amp; Passcode
+                                        </button>
+                                        <button type="button" onclick="document.getElementById('invite-form-{{ $mb->id }}').classList.toggle('hidden')"
+                                            class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-800 text-white text-[11px] font-semibold hover:bg-emerald-900">
+                                            + Undang &amp; Kirim Email
+                                        </button>
+                                    </div>
+                                    <form id="invite-form-{{ $mb->id }}" action="{{ route('bookings.invite', $mb) }}" method="POST" class="hidden pt-2 space-y-2 border-t border-emerald-200/70">
+                                        @csrf
+                                        <textarea name="invited_emails_raw" rows="2" required placeholder="peserta1@gmail.com, mitra@yahoo.com..."
+                                            class="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+                                        <button type="submit" class="w-full py-1.5 rounded-lg bg-emerald-900 text-white text-[11px] font-bold hover:bg-emerald-800">
+                                            Kirim Undangan (2/batch)
+                                        </button>
+                                    </form>
                                 </div>
                             @endif
                             @if(!empty($mb->invited_emails))
@@ -315,6 +329,15 @@
                 <button type="button" id="ev-copy-btn" class="w-full inline-flex items-center justify-center px-4 py-2.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 text-xs font-semibold">
                     Salin Link &amp; Passcode
                 </button>
+                <form id="ev-invite-form" method="POST" class="hidden pt-2 border-t border-slate-100 space-y-2">
+                    @csrf
+                    <label class="block text-[11px] font-bold text-slate-700">Undang Peserta &amp; Kirim Email (Bisa Email Umum)</label>
+                    <textarea name="invited_emails_raw" rows="2" required placeholder="peserta1@gmail.com, mitra@yahoo.com..."
+                        class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">
+                        Kirim Undangan (2 Email/Batch)
+                    </button>
+                </form>
             </div>
         </div>
     </div>
@@ -434,9 +457,16 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('ev-passcode').textContent = p.passcode || '-';
 
             const joinWrap = document.getElementById('ev-join-wrap');
+            const inviteForm = document.getElementById('ev-invite-form');
             if (p.join_url && p.status === 'confirmed') {
                 document.getElementById('ev-join-url').href = p.join_url;
                 document.getElementById('ev-copy-btn').onclick = () => copyZoomInfo(info.event.title, p.join_url, p.meeting_id, p.passcode);
+                if (p.can_cancel && inviteForm) {
+                    inviteForm.action = `/bookings/${info.event.id}/invite`;
+                    inviteForm.classList.remove('hidden');
+                } else if (inviteForm) {
+                    inviteForm.classList.add('hidden');
+                }
                 joinWrap.classList.remove('hidden');
             } else {
                 joinWrap.classList.add('hidden');

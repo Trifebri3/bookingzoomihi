@@ -64,10 +64,13 @@ class BookingNotificationService
     /**
      * Kirim undangan meeting ke seluruh email peserta (termasuk email umum)
      * secara bertahap: 2 email per batch dengan jeda acak 5-10 detik antar batch.
+     *
+     * @param array<int, string>|null $onlyEmails
      */
-    public function dispatchParticipantInvitations(Booking $booking): void
+    public function dispatchParticipantInvitations(Booking $booking, ?array $onlyEmails = null): void
     {
-        $emails = collect($booking->invited_emails ?? [])
+        $source = $onlyEmails ?? ($booking->invited_emails ?? []);
+        $emails = collect($source)
             ->map(fn ($e) => strtolower(trim((string) $e)))
             ->filter(fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL) !== false && $e !== strtolower((string) $booking->user?->email))
             ->unique()
