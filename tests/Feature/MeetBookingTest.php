@@ -97,7 +97,8 @@ class MeetBookingTest extends TestCase
 
         $this->actingAs($staff)->get('/admin')->assertStatus(403);
 
-        $this->actingAs($admin)->get('/admin')->assertStatus(200);
+        $this->actingAs($admin)->get('/admin')->assertStatus(200)->assertSee('Pengecekan Notifikasi Email');
+        $this->actingAs($admin)->post('/admin/test-email', ['test_email' => 'dti@instituthijauindonesia.or.id'])->assertRedirect();
         $this->actingAs($admin)->post("/admin/bookings/{$booking->id}/approve")->assertRedirect();
 
         $booking->refresh();

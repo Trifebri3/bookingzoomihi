@@ -32,5 +32,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/hosts', [AdminMeetController::class, 'storeHost'])->name('hosts.store');
         Route::put('/users/{user}', [AdminMeetController::class, 'updateUserRole'])->name('users.role');
         Route::post('/settings', [AdminMeetController::class, 'updateSettings'])->name('settings.update');
+        Route::post('/test-email', [AdminMeetController::class, 'sendTestEmail'])->name('test-email');
     });
 });

@@ -21,6 +21,9 @@
         @if(session('success'))
             <div class="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-semibold text-emerald-900">{{ session('success') }}</div>
         @endif
+        @if(session('error'))
+            <div class="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-xs font-semibold text-red-800">{{ session('error') }}</div>
+        @endif
 
         <section class="grid grid-cols-2 md:grid-cols-6 gap-4">
             <div class="rounded-2xl bg-white border border-slate-200 p-4">
@@ -209,6 +212,70 @@
                     </div>
                     <button class="px-4 py-2 rounded-xl bg-emerald-800 text-white font-semibold">Simpan Pengaturan</button>
                 </form>
+
+                <div class="pt-4 border-t border-slate-100 space-y-2">
+                    <div class="text-xs font-bold text-slate-800">Uji Pengiriman Email (Mailer: <span class="font-mono text-emerald-700">{{ config('mail.default') }}</span>)</div>
+                    <form action="{{ route('admin.test-email') }}" method="POST" class="flex gap-2 text-xs">
+                        @csrf
+                        <input type="email" name="test_email" value="{{ auth()->user()->email }}" required class="flex-1 rounded-xl border border-slate-300 px-3 py-2">
+                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white font-semibold hover:bg-slate-800">Kirim Test Email</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pengecekan Log Notifikasi Email -->
+        <section class="rounded-3xl bg-white border border-slate-200 p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-bold">Pengecekan Notifikasi Email</h2>
+                    <p class="text-xs text-slate-500">Riwayat pengiriman konfirmasi, undangan peserta (batch 2-2), pengingat, dan alert Breakout Room.</p>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold">Antrian Queue: {{ $queuedJobsCount }}</span>
+                    <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 font-semibold">Terkirim: {{ $stats['emails_sent'] }}</span>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="border-b border-slate-200 text-slate-500">
+                        <tr>
+                            <th class="py-2 pr-3">Waktu</th>
+                            <th class="py-2 pr-3">Penerima</th>
+                            <th class="py-2 pr-3">Tipe</th>
+                            <th class="py-2 pr-3">Agenda</th>
+                            <th class="py-2 pr-3">Info Batch</th>
+                            <th class="py-2">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @forelse($emailNotifications as $notif)
+                            <tr>
+                                <td class="py-2 pr-3 text-slate-500 whitespace-nowrap">{{ $notif->sent_at?->format('d/m/Y H:i:s') ?? '-' }}</td>
+                                <td class="py-2 pr-3 font-medium">{{ $notif->recipient_email }}</td>
+                                <td class="py-2 pr-3">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">{{ $notif->type }}</span>
+                                </td>
+                                <td class="py-2 pr-3">{{ $notif->booking?->agenda ?? '-' }}</td>
+                                <td class="py-2 pr-3 text-[11px] text-slate-500">
+                                    @if(isset($notif->payload['batch_number']))
+                                        Batch #{{ $notif->payload['batch_number'] }} (jeda {{ $notif->payload['delay_seconds'] ?? 0 }}d)
+                                    @else
+                                        Langsung
+                                    @endif
+                                </td>
+                                <td class="py-2">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $notif->status === 'sent' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700' }}">
+                                        {{ strtoupper($notif->status) }}
+                                    </span>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada riwayat notifikasi email.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
         </section>
     </main>

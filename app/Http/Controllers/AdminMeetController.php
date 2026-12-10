@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\BookingLog;
+use App\Models\BookingNotification;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Models\ZoomAccount;
@@ -12,6 +13,9 @@ use App\Services\BookingNotificationService;
 use App\Services\ZoomApiService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 
 class AdminMeetController extends Controller
 {
@@ -42,10 +46,19 @@ class AdminMeetController extends Controller
             ->limit(6)
             ->get();
 
+        $emailNotifications = BookingNotification::with('booking')
+            ->latest()
+            ->limit(40)
+            ->get();
+
+        $queuedJobsCount = Schema::hasTable('jobs') ? DB::table('jobs')->count() : 0;
+
         return view('admin.index', [
             'stats' => $stats,
             'hostStats' => $hostStats,
             'topRequesters' => $topRequesters,
+            'emailNotifications' => $emailNotifications,
+            'queuedJobsCount' => $queuedJobsCount,
             'bookings' => Booking::with(['user', 'host', 'account'])->latest('booking_date')->latest('start_time')->limit(50)->get(),
             'accounts' => ZoomAccount::withCount('bookings')->get(),
             'hosts' => ZoomHost::with('account')->get(),
@@ -207,5 +220,25 @@ class AdminMeetController extends Controller
         }
 
         return back()->with('success', 'Pengaturan sistem IHI Meet disimpan.');
+    }
+
+    public function sendTestEmail(Request $request)
+    {
+        $data = $request->validate([
+            'test_email' => ['required', 'email'],
+        ]);
+
+        try {
+            Mail::raw(
+                "Ini adalah email uji coba dari IHI Meet (meet.instituthijauindonesia.or.id).\nMailer: " . config('mail.default') . "\nWaktu: " . now()->toDateTimeString(),
+                function ($message) use ($data) {
+                    $message->to($data['test_email'])->subject('[IHI Meet] Test Konfigurasi Email');
+                }
+            );
+
+            return back()->with('success', "Test email berhasil dikirim ke {$data['test_email']} (mailer: " . config('mail.default') . ').');
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Gagal mengirim test email: ' . $e->getMessage());
+        }
     }
 }
