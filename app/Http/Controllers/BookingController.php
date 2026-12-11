@@ -37,6 +37,7 @@ class BookingController extends Controller
 
         $myBookings = Booking::with(['host', 'account'])
             ->where('user_id', $user->id)
+            ->where('status', '!=', 'cancelled')
             ->orderByDesc('booking_date')
             ->orderByDesc('start_time')
             ->limit(10)
@@ -62,6 +63,7 @@ class BookingController extends Controller
         $search = trim((string) $request->query('search', ''));
 
         $bookings = Booking::with(['user', 'host', 'account'])
+            ->where('status', '!=', 'cancelled')
             ->when($status !== '', fn ($q) => $q->where('status', $status))
             ->when($hostId, fn ($q) => $q->where('zoom_host_id', $hostId))
             ->when($search !== '', fn ($q) => $q->where('agenda', 'like', "%{$search}%"))
@@ -84,6 +86,8 @@ class BookingController extends Controller
                     'requester_email' => $b->user?->email ?? '-',
                     'host' => $b->host?->name ?? 'PIC Zoom IHI',
                     'account' => $b->account?->name ?? '-',
+                    'booking_date' => $b->booking_date->format('Y-m-d'),
+                    'start_time' => substr($b->start_time, 0, 5),
                     'duration' => $b->duration_minutes,
                     'meeting_id' => $b->zoom_meeting_id,
                     'join_url' => $b->zoom_join_url,
@@ -221,6 +225,66 @@ class BookingController extends Controller
         );
     }
 
+    public function update(Request $request, Booking $booking)
+    {
+        $user = Auth::user();
+        if ($booking->user_id !== $user->id && !$user->isAdmin()) {
+            abort(403, 'Anda tidak berhak mengubah jadwal booking ini.');
+        }
+
+        $data = $request->validate([
+            'agenda' => ['required', 'string', 'max:180'],
+            'booking_date' => ['required', 'date'],
+            'start_time' => ['required', 'date_format:H:i'],
+            'duration_minutes' => ['required', 'integer', 'min:15', 'max:480'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'is_breakout_request' => ['nullable', 'boolean'],
+        ]);
+
+        $isBreakout = $request->boolean('is_breakout_request');
+        $check = $this->conflictService->checkAvailability(
+            $data['booking_date'],
+            $data['start_time'],
+            (int) $data['duration_minutes'],
+            $isBreakout,
+            $booking->id
+        );
+
+        if (!$check['available']) {
+            return back()
+                ->withErrors(['start_time' => $check['message']])
+                ->withInput();
+        }
+
+        $endTime = $this->conflictService->calculateEndTime($data['start_time'], (int) $data['duration_minutes']);
+
+        $booking->update([
+            'zoom_account_id' => $check['account']?->id ?? $booking->zoom_account_id,
+            'zoom_host_id' => $check['host']?->id ?? $booking->zoom_host_id,
+            'agenda' => $data['agenda'],
+            'booking_date' => $data['booking_date'],
+            'start_time' => $data['start_time'] . ':00',
+            'end_time' => $endTime,
+            'duration_minutes' => (int) $data['duration_minutes'],
+            'notes' => $data['notes'] ?? null,
+            'is_breakout_request' => $isBreakout,
+        ]);
+
+        BookingLog::create([
+            'booking_id' => $booking->id,
+            'user_id' => $user->id,
+            'action' => 'updated',
+            'description' => "Jadwal diperbarui oleh {$user->name} ({$data['booking_date']} {$data['start_time']}).",
+        ]);
+
+        $this->notificationService->sendStatusUpdate(
+            $booking->fresh(['user', 'host', 'account']),
+            'Jadwal meeting telah diperbarui.'
+        );
+
+        return redirect()->route('dashboard')->with('success', 'Jadwal booking Zoom berhasil diperbarui.');
+    }
+
     public function cancel(Request $request, Booking $booking)
     {
         $user = Auth::user();
@@ -228,29 +292,17 @@ class BookingController extends Controller
             abort(403, 'Anda tidak berhak membatalkan booking ini.');
         }
 
-        if ($booking->status === 'cancelled') {
-            return back()->with('error', 'Booking sudah dibatalkan.');
-        }
-
-        $reason = trim((string) $request->input('reason', 'Dibatalkan oleh pengguna'));
+        $reason = trim((string) $request->input('reason', 'Dibatalkan dan dihapus oleh pengguna'));
 
         $this->zoomApiService->deleteMeeting($booking->zoom_meeting_id);
 
-        $booking->update([
-            'status' => 'cancelled',
-            'cancellation_reason' => $reason,
-        ]);
+        $booking->status = 'cancelled';
+        $this->notificationService->sendStatusUpdate($booking->loadMissing(['user', 'host', 'account']), $reason);
 
-        BookingLog::create([
-            'booking_id' => $booking->id,
-            'user_id' => $user->id,
-            'action' => 'cancelled',
-            'description' => "Dibatalkan oleh {$user->name}: {$reason}",
-        ]);
+        // Hapus permanen dari jadwal agar tidak tampil abu-abu di kalender
+        $booking->delete();
 
-        $this->notificationService->sendStatusUpdate($booking->fresh(['user', 'host', 'account']), $reason);
-
-        return back()->with('success', 'Booking berhasil dibatalkan.');
+        return redirect()->route('dashboard')->with('success', 'Booking dibatalkan dan dihapus dari jadwal.');
     }
 
     /**

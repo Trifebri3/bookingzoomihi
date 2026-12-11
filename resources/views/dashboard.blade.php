@@ -202,10 +202,17 @@
                                 <div class="text-[11px] text-slate-500">Undangan: {{ count($mb->invited_emails) }} peserta</div>
                             @endif
                             @if(in_array($mb->status, ['confirmed', 'pending'], true))
-                                <form action="{{ route('bookings.cancel', $mb) }}" method="POST" onsubmit="return confirm('Batalkan booking ini?')" class="pt-1">
-                                    @csrf
-                                    <button type="submit" class="text-[11px] font-semibold text-red-600 hover:underline py-1">Batalkan Booking</button>
-                                </form>
+                                <div class="pt-1 flex items-center gap-3">
+                                    <button type="button"
+                                        onclick="openEditModal({{ $mb->id }}, @js($mb->agenda), @js($mb->booking_date->format('Y-m-d')), @js(substr($mb->start_time, 0, 5)), {{ (int) $mb->duration_minutes }}, @js($mb->notes ?? ''), {{ $mb->is_breakout_request ? 'true' : 'false' }})"
+                                        class="text-[11px] font-semibold text-emerald-800 hover:underline py-1">
+                                        Edit Jadwal
+                                    </button>
+                                    <form action="{{ route('bookings.cancel', $mb) }}" method="POST" onsubmit="return confirm('Batalkan dan hapus booking ini dari jadwal?')">
+                                        @csrf
+                                        <button type="submit" class="text-[11px] font-semibold text-red-600 hover:underline py-1">Batalkan &amp; Hapus</button>
+                                    </form>
+                                </div>
                             @endif
                         </div>
                     @empty
@@ -340,6 +347,68 @@
                     </button>
                 </form>
             </div>
+            <div id="ev-owner-actions" class="hidden pt-2 border-t border-slate-100 flex items-center gap-2">
+                <button type="button" id="ev-edit-btn" class="flex-1 py-2 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 text-xs font-bold hover:bg-emerald-100">
+                    Edit Jadwal
+                </button>
+                <form id="ev-cancel-form" method="POST" class="flex-1" onsubmit="return confirm('Batalkan dan hapus booking ini dari jadwal?')">
+                    @csrf
+                    <button type="submit" class="w-full py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold hover:bg-red-100">
+                        Hapus Jadwal
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Edit Jadwal -->
+    <div id="edit-booking-modal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
+        <div class="w-full max-w-lg rounded-t-3xl sm:rounded-3xl bg-white p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-extrabold text-slate-900">Edit Jadwal Zoom</h3>
+                    <p class="text-xs text-slate-500">Perbarui agenda, tanggal, jam mulai, atau durasi.</p>
+                </div>
+                <button type="button" onclick="document.getElementById('edit-booking-modal').classList.add('hidden')" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 font-bold text-lg">&times;</button>
+            </div>
+            <form id="edit-booking-form" method="POST" class="space-y-3 text-xs">
+                @csrf
+                @method('PUT')
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Agenda / Nama Kegiatan</label>
+                    <input type="text" id="edit-agenda" name="agenda" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Tanggal</label>
+                        <input type="date" id="edit-date" name="booking_date" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Jam Mulai</label>
+                        <input type="time" id="edit-time" name="start_time" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Durasi (Menit)</label>
+                        <select id="edit-duration" name="duration_minutes" class="w-full rounded-xl border border-slate-300 px-3 py-2.5">
+                            @foreach([30, 45, 60, 90, 120, 150, 180, 240] as $dur)
+                                <option value="{{ $dur }}">{{ $dur }} menit</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Keterangan (Opsional)</label>
+                    <textarea id="edit-notes" name="notes" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2"></textarea>
+                </div>
+                <label class="inline-flex items-center gap-2 text-slate-700">
+                    <input type="checkbox" id="edit-breakout" name="is_breakout_request" value="1">
+                    <span>Koordinasi Breakout Room jika bentrok</span>
+                </label>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="document.getElementById('edit-booking-modal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl border border-slate-300 font-semibold text-slate-700">Batal</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-800 text-white font-bold hover:bg-emerald-900">Simpan Perubahan</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -375,6 +444,17 @@ function copyZoomInfo(agenda, url, meetingId, passcode) {
 }
 
 const modal = document.getElementById('booking-modal');
+function openEditModal(id, agenda, dateStr, startTime, duration, notes, isBreakout) {
+    document.getElementById('edit-booking-form').action = `/bookings/${id}`;
+    document.getElementById('edit-agenda').value = agenda;
+    document.getElementById('edit-date').value = dateStr;
+    document.getElementById('edit-time').value = startTime;
+    document.getElementById('edit-duration').value = String(duration);
+    document.getElementById('edit-notes').value = notes || '';
+    document.getElementById('edit-breakout').checked = !!isBreakout;
+    document.getElementById('edit-booking-modal').classList.remove('hidden');
+}
+
 function openBookingModal(dateStr = null) {
     if (dateStr) document.getElementById('booking_date').value = dateStr;
     modal.classList.remove('hidden');
@@ -459,6 +539,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const joinWrap = document.getElementById('ev-join-wrap');
             const inviteForm = document.getElementById('ev-invite-form');
+            const ownerActions = document.getElementById('ev-owner-actions');
+            const editBtn = document.getElementById('ev-edit-btn');
+            const cancelForm = document.getElementById('ev-cancel-form');
+
             if (p.join_url && p.status === 'confirmed') {
                 document.getElementById('ev-join-url').href = p.join_url;
                 document.getElementById('ev-copy-btn').onclick = () => copyZoomInfo(info.event.title, p.join_url, p.meeting_id, p.passcode);
@@ -471,6 +555,17 @@ document.addEventListener('DOMContentLoaded', function () {
                 joinWrap.classList.remove('hidden');
             } else {
                 joinWrap.classList.add('hidden');
+            }
+
+            if (p.can_cancel && ownerActions && editBtn && cancelForm) {
+                cancelForm.action = `/bookings/${info.event.id}/cancel`;
+                editBtn.onclick = () => {
+                    document.getElementById('event-modal').classList.add('hidden');
+                    openEditModal(info.event.id, info.event.title, p.booking_date, p.start_time, p.duration, p.notes || '', !!p.is_breakout);
+                };
+                ownerActions.classList.remove('hidden');
+            } else if (ownerActions) {
+                ownerActions.classList.add('hidden');
             }
             document.getElementById('event-modal').classList.remove('hidden');
         }

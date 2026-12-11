@@ -108,8 +108,19 @@ class MeetBookingTest extends TestCase
         $this->actingAs($staff)->get('/api/calendar-events')->assertStatus(200)->assertJsonFragment(['title' => 'Workshop Lingkungan']);
         $this->actingAs($staff)->get('/reports')->assertStatus(200)->assertSee('Workshop Lingkungan');
 
+        // Edit jadwal
+        $this->actingAs($staff)->put("/bookings/{$booking->id}", [
+            'agenda' => 'Workshop Lingkungan Updated',
+            'booking_date' => $booking->booking_date->format('Y-m-d'),
+            'start_time' => '14:00',
+            'duration_minutes' => 90,
+            'notes' => 'Dipindah ke siang',
+        ])->assertRedirect('/');
+        $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'agenda' => 'Workshop Lingkungan Updated', 'duration_minutes' => 90]);
+
+        // Batalkan -> langsung terhapus dari database & kalender (tidak abu-abu)
         $this->actingAs($staff)->post("/bookings/{$booking->id}/cancel")->assertRedirect();
-        $this->assertSame('cancelled', $booking->fresh()->status);
+        $this->assertDatabaseMissing('bookings', ['id' => $booking->id]);
     }
 
     public function test_super_admin_default_zoom_link_and_two_by_two_batch_invitations(): void
